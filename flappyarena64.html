@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><link rel="icon" href="512.png" type="image/png">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flappy Arena 64</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+    :root {
+        --bg-color: #70c5ce;
+        --ui-bg: rgba(20, 20, 35, 0.95);
+        --ui-border: #ffffff;
+        --accent-green: #48ff00;
+        --accent-red: #ff2a2a;
+        --accent-yellow: #ffd800;
+        --shadow: 12px 12px 0px #000;
+    }
+
+    * { box-sizing: border-box; }
+    
+    body, html {
+        margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+        background-color: #222;
+        background-image: 
+            linear-gradient(rgba(255,255,255,0.05) 2px, transparent 2px),
+            linear-gradient(90deg, rgba(255,255,255,0.05) 2px, transparent 2px);
+        background-size: 60px 60px;
+        display: flex; align-items: center; justify-content: center;
+    }
+    
+    #game-wrapper {
+        position: relative;
+        box-shadow: 0 0 60px rgba(0,0,0,0.9);
+        border: 8px solid white;
+        background-color: var(--bg-color);
+    }
+
+    canvas {
+        display: block; width: 100%; height: 100%;
+        background-image: 
+            linear-gradient(rgba(255,255,255,0.1) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(255,255,255,0.1) 1px, transparent 1px);
+        background-size: 50px 50px;
+    }
+
+    .game-ui { display: none; position: absolute; z-index: 10; }
+
+    .retro-card {
+        background: var(--ui-bg); border: 8px solid var(--ui-border);
+        box-shadow: 20px 20px 0px rgba(0,0,0,0.6);
+        padding: 60px; backdrop-filter: blur(5px); border-radius: 4px;
+        display: flex; flex-direction: column; justify-content: center;
+    }
+
+    #start-screen {
+        position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+        display: flex; flex-direction: column; align-items: center;
+        gap: 40px; z-index: 20; color: white; width: 95%; max-width: 2000px;
+    }
+
+    #menu-content {
+        display: flex; align-items: stretch; justify-content: center;
+        gap: 60px; flex-wrap: wrap; width: 100%; min-height: 400px;
+    }
+
+    /* YOUTUBE "SHINE" EFFECT */
+    #youtube-link {
+        background: #ff0000; color: white; 
+        padding: 20px 35px;
+        border-radius: 50px; text-decoration: none;
+        font-family: 'Press Start 2P', cursive; font-size: 16px;
+        box-shadow: 0 10px 0px rgba(150, 0, 0, 1), 0 20px 20px rgba(0,0,0,0.4); 
+        border: 4px solid white;
+        text-transform: uppercase;
+        display: inline-block;
+        position: relative;
+        overflow: hidden; 
+        transition: transform 0.1s, box-shadow 0.1s;
+    }
+    
+    #youtube-link::after {
+        content: '';
+        position: absolute;
+        top: 0; left: -100%;
+        width: 50%; height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.8), transparent);
+        transform: skewX(-20deg);
+        pointer-events: none;
+    }
+
+    #youtube-link:hover { 
+        transform: translateY(-4px); 
+        background: #ff2a2a; 
+        box-shadow: 0 14px 0px rgba(150, 0, 0, 1), 0 25px 25px rgba(0,0,0,0.4);
+    }
+    
+    #youtube-link:hover::after {
+        animation: sheen-anim 1.5s infinite;
+    }
+
+    #youtube-link:active {
+        transform: translateY(6px);
+        box-shadow: 0 4px 0px rgba(150, 0, 0, 1), 0 5px 5px rgba(0,0,0,0.4);
+    }
+
+    @keyframes sheen-anim {
+        0% { left: -100%; }
+        50% { left: 200%; }
+        100% { left: 200%; }
+    }
+
+    #main-menu { text-align: center; flex: 1; min-width: 350px; }
+    #main-menu h1 {
+        font-family: 'Press Start 2P', cursive; font-size: 52px;
+        color: var(--accent-green); 
+        text-shadow: 4px 4px 0 #000, 8px 8px 0 rgba(0,0,0,0.5);
+        line-height: 1.4; margin-bottom: 30px;
+    }
+
+    button {
+        font-family: 'Press Start 2P', cursive;
+        font-size: 20px;
+        padding: 24px 32px;
+        background-color: var(--accent-green);
+        color: #000;
+        border: 6px solid #000;
+        box-shadow: 12px 12px 0px #000;
+        cursor: pointer;
+        text-transform: uppercase;
+        width: 100%;
+        margin: 35px auto 0;
+        display: block;
+        position: relative;
+    }
+
+    button::after {
+        content: attr(data-text);
+        position: absolute;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background-color: var(--accent-yellow); 
+        color: #000;
+        display: flex; align-items: center; justify-content: center;
+        transform: translate(-6px, -6px);
+        z-index: -1;
+        transition: transform 0.1s;
+    }
+
+    /* GLITCH TEXT */
+    button::before {
+        content: attr(data-text);
+        position: absolute;
+        top: 0; left: 0;
+        width: 100%; height: 100%;
+        background: var(--accent-green);
+        display: flex; justify-content: center; align-items: center;
+        opacity: 0; 
+    }
+
+    button:hover {
+        transform: translate(-4px, -4px);
+        box-shadow: 16px 16px 0px #000;
+        background-color: #6eff33;
+    }
+    
+    button:active {
+        transform: translate(8px, 8px);
+        box-shadow: 4px 4px 0px #000;
+    }
+
+    button:hover::before {
+        opacity: 1;
+        z-index: 2;
+        left: 3px;
+        text-shadow: -2px 0 #ff00c1;
+        clip-path: inset(0 0 0 0);
+        animation: glitch-anim-1 0.3s infinite linear alternate-reverse;
+    }
+
+    /* GLITCH ANIMATION */
+    @keyframes glitch-anim-1 {
+        0% { clip-path: inset(20% 0 80% 0); }
+        20% { clip-path: inset(60% 0 10% 0); }
+        40% { clip-path: inset(10% 0 50% 0); }
+        60% { clip-path: inset(80% 0 5% 0); }
+        80% { clip-path: inset(30% 0 40% 0); }
+        100% { clip-path: inset(50% 0 30% 0); }
+    }
+
+    .controls-text {
+        font-family: 'Courier New', monospace; font-weight: bold; font-size: 16px;
+        color: #ccc; background: rgba(0,0,0,0.6); padding: 20px;
+        border-radius: 8px; border: 2px solid #777; margin-bottom: 20px;
+        box-shadow: inset 0 0 20px rgba(0,0,0,0.8);
+    }
+    .heal-explain {
+        font-size: 14px; color: #aaa; background-color: rgba(0, 0, 0, 0.8);
+        padding: 15px; border-left: 8px solid var(--accent-yellow);
+        text-align: left; margin-bottom: 15px; font-family: 'Courier New', monospace;
+        box-shadow: 6px 6px 0 rgba(0,0,0,0.5);
+    }
+    #limemoves-box { flex: 1; min-width: 320px; }
+    #limemoves-box h2 {
+        font-family: 'Press Start 2P', cursive; font-size: 18px;
+        color: var(--accent-yellow); text-shadow: 4px 4px 0 #000;
+        margin-bottom: 20px; text-align: center; border-bottom: 4px dashed #555; padding-bottom: 15px;
+    }
+    .move-entry {
+        margin-bottom: 15px; background: rgba(255,255,255,0.05);
+        padding: 15px; border-radius: 4px; border: 2px solid rgba(255,255,255,0.1);
+        box-shadow: 4px 4px 0 rgba(0,0,0,0.3);
+    }
+    .move-title { font-family: 'Press Start 2P', cursive; font-size: 12px; margin-bottom: 8px; color: white;}
+    .move-desc { font-size: 14px; color: #ddd; font-style: italic; }
+    #copyright-text {
+        font-family: 'Courier New', monospace; font-size: 14px;
+        opacity: 0.7; margin-top: 20px; text-shadow: 2px 2px 0 #000;
+    }
+    .bar-container {
+        background: #222; border: 4px solid #000; border-radius: 8px;
+        overflow: hidden; box-shadow: 6px 6px 0 rgba(0,0,0,0.5); height: 28px;
+    }
+    .bar-fill {
+        height: 100%;
+        background-image: linear-gradient(45deg, rgba(255, 255, 255, 0.15) 25%, transparent 25%, transparent 50%, rgba(255, 255, 255, 0.15) 50%, rgba(255, 255, 255, 0.15) 75%, transparent 75%, transparent);
+        background-size: 20px 20px; transition: width 0.1s linear;
+    }
+    #healthContainer { top: 3%; right: 3%; width: 25%; border-color: #500; height: 32px; }
+    #healthFill { background-color: var(--accent-green); }
+    #healContainer { top: 9%; right: 3%; width: 25%; height: 16px; border-color: #444; }
+    #healBar { width: 100%; height: 100%; background-color: white; }
+    #healText { top: 9%; right: 29%; font-family: 'Press Start 2P', cursive; color: white; font-size: 12px; line-height: 16px; text-shadow: 3px 3px 0 #000; }
+    #dashBarContainer { bottom: 5%; right: 52%; width: 20%; border-color: #440; }
+    #dashBar { background-color: var(--accent-yellow); }
+    #dashText { bottom: 9%; right: 52%; width: 20%; text-align: center; font-family: 'Press Start 2P', cursive; color: var(--accent-yellow); font-size: 12px; text-shadow: 3px 3px 0 #000; }
+    #attackBarContainer { bottom: 5%; left: 52%; width: 20%; border-color: #040; }
+    #attackBar { background-color: var(--accent-green); }
+    #attackText { bottom: 9%; left: 52%; width: 20%; text-align: center; font-family: 'Press Start 2P', cursive; color: var(--accent-green); font-size: 12px; text-shadow: 3px 3px 0 #000; }
+    #gameOverScreen {
+        position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+        text-align: center; z-index: 30; background: rgba(0,0,0,0.95); padding: 50px; 
+        border: 8px solid white; box-shadow: 25px 25px 0 black;
+    }
+    #gameOverScreen h1 { font-family: 'Press Start 2P', cursive; color: var(--accent-red); font-size: 42px; margin-bottom: 30px; text-shadow: 6px 6px 0 #000; }
+    #gameOverScreen h2 { font-family: 'Courier New', monospace; color: white; font-size: 24px; margin-bottom: 40px; }
+</style>
+</head>
+<body>
+
+<div id="game-wrapper">
+    <div id="start-screen">
+        <a id="youtube-link" href="https://youtube.com/@limebotMC" target="_blank">My YouTube Channel</a>
+        <div id="menu-content">
+            <div id="main-menu" class="retro-card">
+                <h1>Flappy Arena 64</h1>
+                <p class="controls-text">WASD: Move | SPACE: Attack | S: Dash</p>
+                <div class="heal-explain"><strong>[E] HEAL:</strong> Charge by attacking/blocking.</div>
+                <button id="startBtn">START GAME</button>
+            </div>
+            <div id="limemoves-box" class="retro-card">
+                <h2>EPIC MOVES</h2>
+                <div class="move-entry">
+                    <div class="move-title" style="color: #66b2ff;">BLOCK (+10)</div>
+                    <div class="move-desc">Hit enemy bullets with sword.</div>
+                </div>
+                <div class="move-entry">
+                    <div class="move-title" style="color: var(--accent-red);">SLICE (+100)</div>
+                    <div class="move-desc">Hit enemy while dashing.</div>
+                </div>
+                <div class="move-entry">
+                    <div class="move-title" style="color: var(--accent-yellow);">PARRY (+150)</div>
+                    <div class="move-desc">Clash swords with enemy.</div>
+                </div>
+            </div>
+        </div>
+        <div id="copyright-text">© 2025 limebotMC. All rights reserved.</div>
+    </div>
+
+    <div id="healthContainer" class="game-ui bar-container"><div id="healthFill" class="bar-fill"></div></div>
+    <div id="healContainer" class="game-ui bar-container"><div id="healBar" class="bar-fill"></div></div>
+    <div id="healText" class="game-ui">HEAL READY [E]</div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <div id="dashBarContainer" class="game-ui bar-container"><div id="dashBar" class="bar-fill"></div></div>
+    <div id="dashText" class="game-ui"></div>
+    <div id="attackBarContainer" class="game-ui bar-container"><div id="attackBar" class="bar-fill"></div></div>
+    <div id="attackText" class="game-ui">ATTACK READY</div>
+
+    <div id="gameOverScreen" style="display: none;">
+        <h1>GAME OVER</h1>
+        <h2>SCORE: <span id="finalScore"></span></h2>
+        <button id="playAgainBtn">TRY AGAIN</button>
+    </div>
+</div>
+
+<script>
+    const wrapper = document.getElementById("game-wrapper");
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    
+    const startScreen = document.getElementById("start-screen");
+    const startBtn = document.getElementById("startBtn");
+    const gameUI = document.querySelectorAll('.game-ui');
+    const dashBar = document.getElementById("dashBar");
+    const dashText = document.getElementById("dashText");
+    const attackBar = document.getElementById("attackBar");
+    const attackText = document.getElementById("attackText");
+    const gameOverScreen = document.getElementById("gameOverScreen");
+    const playAgainBtn = document.getElementById("playAgainBtn");
+    const finalScore = document.getElementById("finalScore");
+    const healthFill = document.getElementById("healthFill");
+    const healBar = document.getElementById("healBar");
+    const healText = document.getElementById("healText");
+
+    const LOGICAL_WIDTH = 1600;
+    const LOGICAL_HEIGHT = 900;
+    
+    canvas.width = LOGICAL_WIDTH;
+    canvas.height = LOGICAL_HEIGHT;
+
+    function resizeWrapper() {
+        const winW = window.innerWidth;
+        const winH = window.innerHeight - 20;
+        
+        const scale = Math.min(winW / LOGICAL_WIDTH, winH / LOGICAL_HEIGHT);
+
+        const finalW = Math.floor(LOGICAL_WIDTH * scale);
+        const finalH = Math.floor(LOGICAL_HEIGHT * scale);
+        
+        wrapper.style.width = finalW + "px";
+        wrapper.style.height = finalH + "px";
+    }
+
+    window.addEventListener('resize', resizeWrapper);
+    resizeWrapper();
+
+    const GRAVITY = 0.8;
+    const JUMP_STRENGTH = -6;
+    const MOVE_SPEED = 7; //
+    const BIRD_SIZE = 45; //
+    const ENEMY_SPEED = 8;
+    const ENEMY_JUMP = -8.4;
+    const DASH_COOLDOWN_TIME = 1500;
+    const MAX_HEALTH = 100;
+    const ENEMY_DASH_COOLDOWN = 2500;
+    const ENEMY_ATTACK_RANGE = 200;
+    const ENEMY_ATTACK_COOLDOWN = 12;
+    const ATTACK_MAX_COOLDOWN = 25;
+    const POINTS_PER_FRAME = 10 / 60;
+    const SWORD_VISUAL_LENGTH = 100; 
+    const SWORD_HIT_RADIUS = 160;
+    const MAX_HEAL_CHARGE = 250;
+    const HEAL_DURATION_FRAMES = 180;
+    const TOTAL_HEAL_AMOUNT = 20;
+
+    let bird = { 
+        x: 100, y: 0, width: BIRD_SIZE, height: BIRD_SIZE, 
+        velocity: 0, vx: 0, direction: "right", isDashing: false, isInvulnerable: false,
+        isAttacking: false, attackTimer: 0, attackCooldown: 0, attackDirection: "right", hitThisSwing: false,
+        healCharge: MAX_HEAL_CHARGE, isHealing: false, healTimer: 0, frame: 0 
+    };
+
+    let enemyBird = { 
+        x: 0, y: 0, width: BIRD_SIZE, height: BIRD_SIZE, 
+        velocity: 0, vx: 0, direction: "left", 
+        isFlashing: false, flashCount: 0, isShooting: false,
+        isDashing: false, isTelegraphing: false, lastDashTime: 0, dashVx: 0, dashVy: 0, 
+        isAttacking: false, attackTimer: 0, attackCooldown: 0, attackDirection: "left", hitThisSwing: false,
+        prepTimer: 0, frame: 0
+    };
+
+    let score = 0;
+    let gameOver = false;
+    let dashCooldown = DASH_COOLDOWN_TIME;
+    let dashReady = false;
+    let playerHealth = MAX_HEALTH;
+    let globalFrame = 0;
+
+    let bullets = [];
+    let floatingTexts = [];
+    let nextShotTime = Date.now() + randomShotInterval();
+
+    let keys = { w: false, a: false, s: false, d: false, e: false, space: false };
+
+    startBtn.addEventListener("click", startGame);
+    playAgainBtn.addEventListener("click", function() { location.reload(); });
+
+    function startGame() {
+        startScreen.style.display = "none";
+        gameOverScreen.style.display = "none";
+        gameUI.forEach(el => el.style.display = "block");
+        
+        bird.y = canvas.height / 2; bird.velocity = 0; bird.vx = 0; 
+        enemyBird.x = canvas.width - 200; enemyBird.y = canvas.height / 2;
+        
+        gameOver = false;
+        score = 0;
+        playerHealth = MAX_HEALTH;
+        updateHealthUI();
+        updateHealUI();
+
+        gameLoop();
+    }
+
+    function gameLoop() {
+        if (gameOver) { showGameOver(); return; }
+        globalFrame++;
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        movePlayerBird();
+        handlePlayerAttack();
+        handleHeal();
+        
+        moveEnemyBird();
+        handleEnemyAttack();
+        handleEnemyShot();
+
+        drawSprite(bird, "player");
+        drawSprite(enemyBird, "enemy");
+
+        bullets.forEach(bullet => {
+            bullet.x += bullet.velocityX;
+            bullet.y += bullet.velocityY;
+            
+            ctx.beginPath();
+            ctx.arc(bullet.x, bullet.y, 8, 0, Math.PI * 2);
+            let gradient = ctx.createRadialGradient(bullet.x, bullet.y, 1, bullet.x, bullet.y, 8);
+            gradient.addColorStop(0, "white");
+            gradient.addColorStop(0.4, "red");
+            gradient.addColorStop(1, "rgba(100,0,0,0)");
+            ctx.fillStyle = gradient;
+            ctx.fill();
+        });
+
+        updateAndDrawFloatingTexts();
+        checkBulletCollisions();
+        
+        score += POINTS_PER_FRAME;
+        ctx.fillStyle = "white";
+        ctx.font = "24px 'Press Start 2P'";
+        ctx.fillText("SCORE: " + Math.floor(score), 30, 50);
+
+        handleDash();
+        requestAnimationFrame(gameLoop);
+    }
+
+    
+    function movePlayerBird() {
+        bird.velocity += GRAVITY; bird.y += bird.velocity;
+        bird.vx *= 0.96; bird.x += bird.vx;
+
+        if (Math.abs(bird.vx) < 5) {
+            if (keys.a) { bird.x -= MOVE_SPEED; bird.direction = "left"; }
+            if (keys.d) { bird.x += MOVE_SPEED; bird.direction = "right"; }
+        }
+        if (keys.w && bird.y > 0) { bird.velocity = JUMP_STRENGTH; bird.y += bird.velocity; }
+
+        checkBounds(bird);
+    }
+
+    function moveEnemyBird() {
+        if (bird.x > enemyBird.x) enemyBird.direction = "right";
+        else enemyBird.direction = "left";
+
+        if (Math.abs(enemyBird.vx) > 6 || Math.abs(enemyBird.velocity) > 15) {
+            enemyBird.velocity += GRAVITY; enemyBird.y += enemyBird.velocity;
+            enemyBird.vx *= 0.96; enemyBird.x += enemyBird.vx;
+            checkBounds(enemyBird); return;
+        }
+
+        if (enemyBird.isDashing) {
+            enemyBird.x += enemyBird.dashVx; enemyBird.y += enemyBird.dashVy;
+            checkBounds(enemyBird); return;
+        }
+
+        enemyBird.velocity += GRAVITY; enemyBird.y += enemyBird.velocity;
+        enemyBird.vx *= 0.96; enemyBird.x += enemyBird.vx;
+
+        const predictionFrames = 15;
+        const predictedX = bird.x + (bird.vx * predictionFrames);
+        const predictedY = bird.y + (bird.velocity * predictionFrames);
+        const dx = predictedX - enemyBird.x;
+
+        if (Math.abs(enemyBird.vx) < 6) {
+            if (dx < -10) enemyBird.vx = -ENEMY_SPEED;
+            else if (dx > 10) enemyBird.vx = ENEMY_SPEED;
+        }
+        if (predictedY < enemyBird.y - 10) enemyBird.velocity = ENEMY_JUMP;
+
+        const currentTime = Date.now();
+        if (Math.random() < 0.01 && currentTime - enemyBird.lastDashTime > ENEMY_DASH_COOLDOWN && !enemyBird.isShooting && !enemyBird.isTelegraphing) {
+            enemyBird.isTelegraphing = true;
+            setTimeout(() => {
+                if(gameOver) return;
+                enemyBird.isTelegraphing = false; enemyBird.isDashing = true; enemyBird.lastDashTime = Date.now();
+                const angle = Math.atan2(bird.y - enemyBird.y, bird.x - enemyBird.x);
+                const dashForce = 60; // Faster dash for bigger map
+                enemyBird.vx = Math.cos(angle) * dashForce; enemyBird.velocity = Math.sin(angle) * dashForce;
+                const dashDir = Math.cos(angle) > 0 ? "right" : "left";
+                setTimeout(() => { enemyBird.isDashing = false; }, 300);
+                setTimeout(() => {
+                    if (gameOver) return;
+                    enemyBird.isAttacking = true; enemyBird.hitThisSwing = false;
+                    enemyBird.attackDirection = dashDir; enemyBird.attackTimer = 10;
+                    enemyBird.attackCooldown = ENEMY_ATTACK_COOLDOWN; enemyBird.prepTimer = 0;
+                }, 500);
+            }, 500);
+        }
+        checkBounds(enemyBird);
+    }
+
+    function checkBounds(obj) {
+        if (obj.y < 0) { obj.y = 0; obj.velocity = 0; }
+        if (obj.y + obj.height > canvas.height) { obj.y = canvas.height - obj.height; if(obj.velocity > 0) obj.velocity = 0; }
+        if (obj.x < 0) { obj.x = 0; obj.vx = 0; }
+        if (obj.x + obj.width > canvas.width) { obj.x = canvas.width - obj.width; obj.vx = 0; }
+    }
+
+    // --- SPRITE DRAWING ---
+    function drawSprite(obj, type) {
+        const x = obj.x; const y = obj.y; const w = obj.width; const h = obj.height;
+        const dir = (obj.direction === "right") ? 1 : -1;
+        
+        ctx.save();
+        if (obj.isFlashing) { ctx.globalAlpha = 0.5 + Math.sin(Date.now() / 50) * 0.4; ctx.fillStyle = "red"; } 
+        else if (obj.isInvulnerable) { ctx.globalAlpha = 0.6; } 
+        else if (obj.isTelegraphing) { ctx.fillStyle = "cyan"; ctx.shadowBlur = 10; ctx.shadowColor = "cyan"; }
+
+        ctx.translate(x + w/2, y + h/2); ctx.scale(dir, 1);
+        
+        let bodyColor = (type === "player") ? "#ffd800" : "#55aa55";
+        if (obj.isDashing) bodyColor = (type === "player") ? "#fff" : "#004400";
+
+        ctx.fillStyle = bodyColor; ctx.fillRect(-w/2, -h/2, w, h);
+        ctx.strokeStyle = "black"; ctx.lineWidth = 3; ctx.strokeRect(-w/2, -h/2, w, h);
+
+        ctx.fillStyle = "white"; ctx.fillRect(w/8, -h/2 + 4, 12, 12); ctx.strokeRect(w/8, -h/2 + 4, 12, 12);
+        
+        ctx.fillStyle = "black";
+        if (type === "enemy") {
+             ctx.beginPath(); ctx.moveTo(w/8, -h/2 + 4); ctx.lineTo(w/8 + 14, -h/2 + 10); ctx.lineTo(w/8 + 14, -h/2 + 4); ctx.fill();
+             ctx.fillRect(w/8 + 4, -h/2 + 8, 4, 4);
+        } else { ctx.fillRect(w/8 + 6, -h/2 + 6, 4, 4); }
+
+        ctx.fillStyle = (type === "player") ? "#ff8800" : "#cc0000"; ctx.fillRect(w/2 - 4, 0, 10, 8); ctx.strokeRect(w/2 - 4, 0, 10, 8);
+
+        const wingOffset = Math.sin(globalFrame * 0.5) * 4;
+        ctx.fillStyle = "white"; ctx.fillRect(-w/3, 4 + wingOffset, 16, 10); ctx.strokeRect(-w/3, 4 + wingOffset, 16, 10);
+
+        if (obj.isAttacking) {
+            ctx.save();
+            const progress = (10 - obj.attackTimer) / 10;
+            const startAngle = -100 * (Math.PI/180); const endAngle = 80 * (Math.PI/180);
+            const currentAngle = startAngle + (endAngle - startAngle) * progress;
+            ctx.rotate(currentAngle);
+            
+            ctx.fillStyle = "#8B4513"; ctx.fillRect(10, -3, 10, 6);
+            ctx.fillStyle = "#aaa"; ctx.fillRect(20, -6, 4, 12);
+            ctx.fillStyle = (type === "player") ? "#eee" : "#faa"; ctx.fillRect(24, -2, SWORD_VISUAL_LENGTH, 4);
+            ctx.beginPath(); ctx.moveTo(24 + SWORD_VISUAL_LENGTH, -2); ctx.lineTo(24 + SWORD_VISUAL_LENGTH + 10, 0); ctx.lineTo(24 + SWORD_VISUAL_LENGTH, 2); ctx.fill();
+
+            if (obj.attackTimer > 2 && obj.attackTimer < 8) {
+                ctx.fillStyle = "rgba(255, 255, 255, 0.5)"; ctx.fillRect(24, -20, SWORD_VISUAL_LENGTH, 40);
+            }
+            ctx.restore();
+        }
+        ctx.restore();
+    }
+    
+    // --- COMBAT LOGIC (Same as before) ---
+    function handleHeal() {
+        if (keys.e && bird.healCharge >= MAX_HEAL_CHARGE && !bird.isHealing && playerHealth < MAX_HEALTH) {
+            bird.isHealing = true; bird.healTimer = HEAL_DURATION_FRAMES;
+        }
+        if (bird.isHealing) {
+            bird.healTimer--; bird.healCharge = (bird.healTimer / HEAL_DURATION_FRAMES) * MAX_HEAL_CHARGE;
+            const healPerFrame = TOTAL_HEAL_AMOUNT / HEAL_DURATION_FRAMES;
+            if (playerHealth < MAX_HEALTH) { playerHealth += healPerFrame; if (playerHealth > MAX_HEALTH) playerHealth = MAX_HEALTH; }
+            if (bird.healTimer % 10 === 0) {
+                const offsetX = (Math.random() * 50) - 25; const offsetY = (Math.random() * 30) + 10;
+                addFloatingText(bird.x + bird.width/2 + offsetX, bird.y - offsetY, "+", "heal");
+            }
+            if (bird.healTimer <= 0) { bird.isHealing = false; bird.healCharge = 0; }
+            updateHealthUI(); updateHealUI();
+        }
+    }
+    function updateHealUI() {
+        const pct = (bird.healCharge / MAX_HEAL_CHARGE) * 100; healBar.style.width = pct + "%";
+        if (bird.healCharge >= MAX_HEAL_CHARGE && !bird.isHealing) {
+            healBar.style.backgroundColor = "white"; healBar.style.boxShadow = "0 0 10px white"; healText.innerText = "HEAL READY [E]";
+        } else {
+            healBar.style.backgroundColor = "#cccccc"; healBar.style.boxShadow = "none"; healText.innerText = "";
+        }
+    }
+    function handlePlayerAttack() {
+        if (bird.attackCooldown > 0) {
+            bird.attackCooldown--; const pct = ((ATTACK_MAX_COOLDOWN - bird.attackCooldown) / ATTACK_MAX_COOLDOWN) * 100;
+            attackBar.style.width = pct + "%"; if (pct < 100) { attackBar.style.backgroundColor = "#004400"; attackText.innerText = ""; }
+        } else { attackBar.style.width = "100%"; attackBar.style.backgroundColor = "var(--accent-green)"; attackText.innerText = "ATTACK READY"; }
+        if (keys.space && bird.attackCooldown <= 0 && !bird.isAttacking) {
+            bird.isAttacking = true; bird.hitThisSwing = false; bird.attackDirection = bird.direction;
+            bird.attackTimer = 10; bird.attackCooldown = ATTACK_MAX_COOLDOWN; attackBar.style.width = "0%";
+        }
+        if (bird.isAttacking) {
+            if (enemyBird.isAttacking) checkParry(); else checkPlayerSwordHit();
+            checkSwordDeflection();
+            if (bird.attackTimer > 0) bird.attackTimer--; else bird.isAttacking = false;
+        }
+    }
+    function checkParry() {
+        const dist = Math.sqrt(Math.pow(bird.x - enemyBird.x, 2) + Math.pow(bird.y - enemyBird.y, 2));
+        if (dist < 150) {
+            bird.isAttacking = false; enemyBird.isAttacking = false;
+            bird.attackCooldown = 15; enemyBird.attackCooldown = 30; bird.vx = 0; enemyBird.vx = 0;
+            bird.healCharge = Math.min(bird.healCharge + 100, MAX_HEAL_CHARGE); updateHealUI();
+            addFloatingText((bird.x + enemyBird.x)/2, (bird.y + enemyBird.y)/2, "PARRY!", "parry");
+        }
+    }
+    function checkPlayerSwordHit() {
+        if (bird.hitThisSwing) return;
+        const range = SWORD_HIT_RADIUS; const dir = bird.attackDirection === "right" ? 1 : -1;
+        const px = bird.x + bird.width/2; const py = bird.y + bird.height/2;
+        const ex = enemyBird.x + enemyBird.width/2; const ey = enemyBird.y + enemyBird.height/2;
+        const dx = ex - px; const dy = ey - py; const dist = Math.sqrt(dx*dx + dy*dy);
+        let angleToEnemy = Math.atan2(dy, dx); let degrees = angleToEnemy * (180 / Math.PI);
+        if (dir === -1) { const reflectedDx = -dx; angleToEnemy = Math.atan2(dy, reflectedDx); degrees = angleToEnemy * (180 / Math.PI); }
+        const inArc = degrees >= -100 && degrees <= 100;
+        if (dist < range && inArc) {
+            bird.hitThisSwing = true; let recoilForce = 80; let chargeAmount = 50;
+            if (bird.isDashing) { addFloatingText(enemyBird.x, enemyBird.y - 20, "SLICE!", "slice"); recoilForce = 25; chargeAmount = 100; } 
+            else { score += 50; addFloatingText(enemyBird.x, enemyBird.y - 20, "+50"); }
+            bird.healCharge = Math.min(bird.healCharge + chargeAmount, MAX_HEAL_CHARGE); updateHealUI();
+            enemyBird.vx = dir * recoilForce; 
+            if (bird.isDashing) enemyBird.velocity = -5; else enemyBird.velocity = -20;
+            enemyBird.isDashing = false; enemyBird.isTelegraphing = false; enemyBird.isAttacking = false; enemyBird.prepTimer = 0;
+        }
+    }
+    function handleEnemyAttack() {
+        if (enemyBird.attackCooldown > 0) enemyBird.attackCooldown--;
+        const range = ENEMY_ATTACK_RANGE; const dx = bird.x - enemyBird.x; const dy = bird.y - enemyBird.y; const dist = Math.sqrt(dx*dx + dy*dy);
+        if (dist < range && enemyBird.attackCooldown <= 0 && !enemyBird.isAttacking && !enemyBird.isTelegraphing && !enemyBird.isDashing) {
+            enemyBird.prepTimer++;
+            if (enemyBird.prepTimer >= 12) {
+                enemyBird.isAttacking = true; enemyBird.hitThisSwing = false; enemyBird.attackDirection = enemyBird.direction;
+                enemyBird.attackTimer = 10; enemyBird.attackCooldown = ENEMY_ATTACK_COOLDOWN; enemyBird.prepTimer = 0;
+            }
+        } else { enemyBird.prepTimer = 0; }
+        if (enemyBird.isAttacking) { if (enemyBird.attackTimer > 0) enemyBird.attackTimer--; else enemyBird.isAttacking = false; checkEnemySwordHit(); }
+    }
+    function checkEnemySwordHit() {
+        if (enemyBird.hitThisSwing) return; if (bird.isInvulnerable) return; if (bird.isAttacking) { checkParry(); return; }
+        const range = SWORD_HIT_RADIUS; const dir = enemyBird.attackDirection === "right" ? 1 : -1;
+        const ex = enemyBird.x + enemyBird.width/2; const ey = enemyBird.y + enemyBird.height/2;
+        const px = bird.x + bird.width/2; const py = bird.y + bird.height/2;
+        const dx = px - ex; const dy = py - ey; const dist = Math.sqrt(dx*dx + dy*dy);
+        let angleToPlayer = Math.atan2(dy, dx); let degrees = angleToPlayer * (180 / Math.PI);
+        if (dir === -1) { const reflectedDx = -dx; angleToPlayer = Math.atan2(dy, reflectedDx); degrees = angleToPlayer * (180 / Math.PI); }
+        const inArc = degrees >= -100 && degrees <= 100;
+        if (dist < range && inArc) {
+            enemyBird.hitThisSwing = true; takeDamage(30); const recoilForce = 60;
+            bird.vx = dir * recoilForce; bird.velocity = -20; bird.isInvulnerable = true; setTimeout(() => { bird.isInvulnerable = false; }, 1000);
+        }
+    }
+    function checkSwordDeflection() {
+        const range = SWORD_HIT_RADIUS; const dir = bird.attackDirection === "right" ? 1 : -1;
+        for (let i = bullets.length - 1; i >= 0; i--) {
+            let b = bullets[i]; let dx = b.x - (bird.x + bird.width/2); let dy = b.y - (bird.y + bird.height/2);
+            let dist = Math.sqrt(dx*dx + dy*dy); let angleToBullet = Math.atan2(dy, dx);
+            if (dir === -1) angleToBullet = Math.atan2(dy, -dx); let degrees = angleToBullet * (180 / Math.PI);
+            let inArc = degrees >= -100 && degrees <= 100;
+            if (dist < range && inArc) {
+                bullets.splice(i, 1); addFloatingText(b.x, b.y, "BLOCK!", "block");
+                bird.healCharge = Math.min(bird.healCharge + 5, MAX_HEAL_CHARGE); updateHealUI();
+            }
+        }
+    }
+    function addFloatingText(x, y, text, type = "normal") {
+        floatingTexts.push({ x: x, y: y, text: text, type: type, life: (type === "parry" || type === "block" || type === "slice") ? 270 : 60, spawnedBonus: false });
+    }
+    function updateAndDrawFloatingTexts() {
+        ctx.font = "bold 24px 'Press Start 2P'";
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+            let ft = floatingTexts[i]; ft.life--;
+            if (ft.type === "parry") {
+                if (!ft.spawnedBonus && ft.life <= 150) { score += 150; addFloatingText(ft.x, ft.y - 40, "+150"); ft.spawnedBonus = true; }
+                let alpha = (ft.life < 90) ? ft.life / 90 : 1.0; ctx.fillStyle = `rgba(255, 165, 0, ${alpha})`; ctx.fillText(ft.text, ft.x, ft.y);
+            } else if (ft.type === "block") {
+                if (!ft.spawnedBonus && ft.life <= 90) { score += 10; addFloatingText(ft.x, ft.y - 40, "+5"); ft.spawnedBonus = true; }
+                let alpha = (ft.life < 90) ? ft.life / 90 : 1.0; ctx.fillStyle = `rgba(100, 149, 237, ${alpha})`; ctx.fillText(ft.text, ft.x, ft.y);
+            } else if (ft.type === "slice") {
+                if (!ft.spawnedBonus && ft.life <= 90) { score += 100; addFloatingText(ft.x, ft.y - 40, "+100"); ft.spawnedBonus = true; }
+                let alpha = (ft.life < 90) ? ft.life / 90 : 1.0; ctx.fillStyle = `rgba(255, 0, 0, ${alpha})`; ctx.fillText(ft.text, ft.x, ft.y);
+            } else if (ft.type === "heal") {
+                ft.y -= 1; let alpha = ft.life / 60; ctx.fillStyle = `rgba(144, 238, 144, ${alpha})`; ctx.fillText(ft.text, ft.x, ft.y);
+            } else {
+                ft.y -= 1; const alpha = ft.life / 60; ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`; ctx.fillText(ft.text, ft.x, ft.y);
+            }
+            if (ft.life <= 0) floatingTexts.splice(i, 1);
+        }
+    }
+    function handleDash() {
+        if (dashCooldown > 0) {
+            dashCooldown -= 16; dashBarWidth = (DASH_COOLDOWN_TIME - dashCooldown) / DASH_COOLDOWN_TIME * 100; dashBar.style.width = dashBarWidth + "%";
+        } else { dashReady = true; if (dashBarWidth < 100) dashBar.style.backgroundColor = "var(--accent-yellow)"; }
+        if (dashBarWidth >= 100) { dashBar.style.backgroundColor = "#fff"; dashBar.style.boxShadow = "0 0 10px yellow"; dashText.innerText = "DASH READY"; } 
+        else { dashBar.style.boxShadow = "none"; dashText.innerText = ""; }
+        if (keys.s && dashReady) {
+            dashCooldown = DASH_COOLDOWN_TIME; dashReady = false; dashBar.style.width = "0"; dashBar.style.backgroundColor = "yellow"; dashText.innerText = "";
+            bird.isDashing = true; const dashForce = 50; const dir = bird.direction === "right" ? 1 : -1;
+            bird.vx = dir * dashForce; bird.velocity = 0; setTimeout(() => { bird.isDashing = false; }, 200);
+        }
+    }
+    function checkBulletCollisions() {
+        for (let i = bullets.length - 1; i >= 0; i--) {
+            let bullet = bullets[i];
+            if (bullet.x < bird.x + bird.width && bullet.x + 8 > bird.x && bullet.y < bird.y + bird.height && bullet.y + 8 > bird.y) {
+                takeDamage(8); const px = bird.x + bird.width / 2; const py = bird.y + bird.height / 2;
+                const angle = Math.atan2(py - bullet.y, px - bullet.x); const bulletKnockback = 30;
+                bird.vx = Math.cos(angle) * bulletKnockback; bird.velocity = Math.sin(angle) * bulletKnockback; bullets.splice(i, 1);
+            }
+        }
+    }
+    function takeDamage(amount) { playerHealth -= amount; updateHealthUI(); if (playerHealth <= 0) { playerHealth = 0; gameOver = true; } }
+    function updateHealthUI() { const percentage = (playerHealth / MAX_HEALTH) * 100; healthFill.style.width = percentage + "%"; }
+    function showGameOver() { finalScore.innerText = Math.floor(score); gameOverScreen.style.display = "block"; }
+    window.addEventListener("keydown", (e) => { if (e.key === "w") keys.w = true; if (e.key === "a") keys.a = true; if (e.key === "s") keys.s = true; if (e.key === "d") keys.d = true; if (e.key === "e") keys.e = true; if (e.code === "Space") keys.space = true; });
+    window.addEventListener("keyup", (e) => { if (e.key === "w") keys.w = false; if (e.key === "a") keys.a = false; if (e.key === "s") keys.s = false; if (e.key === "d") keys.d = false; if (e.key === "e") keys.e = false; if (e.code === "Space") keys.space = false; });
+    function handleEnemyShot() {
+        if (Date.now() > nextShotTime && !enemyBird.isShooting) {
+            enemyBird.isShooting = true; flashEnemy(() => { shootBullets({ x: bird.x, y: bird.y }); nextShotTime = Date.now() + randomShotInterval(); enemyBird.isShooting = false; });
+        }
+    }
+    function shootBullets(predictedPlayerPos) {
+        const playerAngle = Math.atan2(predictedPlayerPos.y - enemyBird.y, predictedPlayerPos.x - enemyBird.x);
+        const bulletSpeed = 15 * 1.25; const spreadAngle = 15; const numProjectiles = 24;
+        for (let i = 0; i < numProjectiles; i++) {
+            const angleOffset = (Math.random() * spreadAngle) - (spreadAngle / 2); const angle = playerAngle + angleOffset * (Math.PI / 180);
+            bullets.push({ x: enemyBird.x + enemyBird.width/2, y: enemyBird.y + enemyBird.height/2, velocityX: Math.cos(angle) * bulletSpeed, velocityY: Math.sin(angle) * bulletSpeed });
+        }
+    }
+    function randomShotInterval() { return Math.random() * 2000 + 5000; }
+    function flashEnemy(callback) {
+        let flashCount = 0;
+        const flashInterval = setInterval(() => {
+            if (flashCount < 5) { enemyBird.isFlashing = !enemyBird.isFlashing; flashCount++; }
+            else { clearInterval(flashInterval); enemyBird.isFlashing = false; callback(); }
+        }, 200);
+    }
+    
+    document.addEventListener('keydown', function(e) {
+  if ((e.ctrlKey || e.metaKey) && (e.key === '+' || e.key === '-' || e.key === '=' || e.key === '0')) {
+    e.preventDefault();
+  }
+}, false);
+
+document.addEventListener('wheel', function(e) {
+  if (e.ctrlKey || e.metaKey) {
+    e.preventDefault();
+  }
+}, { passive: false });
+
+</script>
+</body>
+</html>
+
+
