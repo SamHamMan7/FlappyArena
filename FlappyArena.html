@@ -899,8 +899,10 @@
     }
 
     function checkParry() {
-        const dist = Math.sqrt(Math.pow(bird.x - enemyBird.x, 2) + Math.pow(bird.y - enemyBird.y, 2));
-        if (dist < 150) { 
+        const dx = bird.x - enemyBird.x;
+        const dy = bird.y - enemyBird.y;
+        const distSq = dx * dx + dy * dy;
+        if (distSq < 22500) {
             bird.isAttacking = false; enemyBird.isAttacking = false;
             bird.attackCooldown = 15; enemyBird.attackCooldown = 30;
             bird.vx = 0; enemyBird.vx = 0;
