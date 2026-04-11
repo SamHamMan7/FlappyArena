@@ -976,9 +976,10 @@
         if (enemyBird.attackCooldown > 0) enemyBird.attackCooldown--;
         const range = ENEMY_ATTACK_RANGE; 
         const dx = bird.x - enemyBird.x; const dy = bird.y - enemyBird.y;
-        const dist = Math.sqrt(dx*dx + dy*dy);
+        const distSq = dx*dx + dy*dy;
+        const rangeSq = range * range;
 
-        if (dist < range && enemyBird.attackCooldown <= 0 && !enemyBird.isAttacking && !enemyBird.isTelegraphing && !enemyBird.isDashing) {
+        if (distSq < rangeSq && enemyBird.attackCooldown <= 0 && !enemyBird.isAttacking && !enemyBird.isTelegraphing && !enemyBird.isDashing) {
             enemyBird.prepTimer++;
             if (enemyBird.prepTimer >= 12) { 
                 enemyBird.isAttacking = true; enemyBird.hitThisSwing = false;
