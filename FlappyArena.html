@@ -1261,7 +1261,7 @@
     function checkBulletCollisions() {
         const dx = (bird.x + bird.width/2) - (enemyBird.x + enemyBird.width/2);
         const dy = (bird.y + bird.height/2) - (enemyBird.y + enemyBird.height/2);
-        const distance = Math.sqrt(dx*dx + dy*dy);
+        const distanceSq = dx*dx + dy*dy;
 
         for (let i = bullets.length - 1; i >= 0; i--) {
             let bullet = bullets[i];
@@ -1269,7 +1269,7 @@
             if (bullet.owner !== "player" && bullet.x < bird.x + bird.width && bullet.x + 5 > bird.x && bullet.y < bird.y + bird.height && bullet.y + 5 > bird.y) {
                 takeDamage(5); 
                 
-                if (distance <= STUN_DISTANCE_THRESHOLD && !bird.isStunned) {
+                if (distanceSq <= STUN_DISTANCE_THRESHOLD * STUN_DISTANCE_THRESHOLD && !bird.isStunned) {
                     bird.isStunned = true;
                     bird.stunTimer = STUN_DURATION;
                     updateStunUI();
@@ -1293,7 +1293,7 @@
             if (bullet.owner === "player") {
                  if (bullet.x < enemyBird.x + enemyBird.width && bullet.x + 5 > enemyBird.x && bullet.y < enemyBird.y + enemyBird.height && bullet.y + 5 > enemyBird.y) {
                     
-                    if (distance <= STUN_DISTANCE_THRESHOLD && !enemyBird.isStunned) {
+                    if (distanceSq <= STUN_DISTANCE_THRESHOLD * STUN_DISTANCE_THRESHOLD && !enemyBird.isStunned) {
                         enemyBird.isStunned = true;
                         enemyBird.stunTimer = STUN_DURATION;
                     }
