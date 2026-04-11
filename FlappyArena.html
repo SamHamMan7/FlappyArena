@@ -231,7 +231,7 @@
 <body>
 
 <div id="start-screen">
-    <a id="youtube-link" href="https://youtube.com/@limebotMC" target="_blank">My YouTube Channel</a>
+    <a id="youtube-link" href="https://youtube.com/@limebotMC" target="_blank" rel="noopener noreferrer">My YouTube Channel</a>
 
     <div id="menu-content">
         <div id="main-menu">
@@ -293,6 +293,7 @@
     <button id="playAgainBtn">Play Again</button>
 </div>
 
+<script src="gameLogic.js"></script>
 <script>
     const canvas = document.getElementById("gameCanvas");
     const ctx = canvas.getContext("2d");
@@ -905,7 +906,7 @@
         const dx = bird.x - enemyBird.x;
         const dy = bird.y - enemyBird.y;
         const distSq = dx * dx + dy * dy;
-        if (distSq < 150 * 150) {
+        if (distSq < 22500) {
             bird.isAttacking = false; enemyBird.isAttacking = false;
             bird.attackCooldown = 15; enemyBird.attackCooldown = 30;
             bird.vx = 0; enemyBird.vx = 0;
@@ -977,8 +978,9 @@
         if (enemyBird.attackCooldown > 0) enemyBird.attackCooldown--;
         const dx = bird.x - enemyBird.x; const dy = bird.y - enemyBird.y;
         const distSq = dx*dx + dy*dy;
+        const rangeSq = range * range;
 
-        if (distSq < ENEMY_ATTACK_RANGE_SQ && enemyBird.attackCooldown <= 0 && !enemyBird.isAttacking && !enemyBird.isTelegraphing && !enemyBird.isDashing) {
+        if (distSq < rangeSq && enemyBird.attackCooldown <= 0 && !enemyBird.isAttacking && !enemyBird.isTelegraphing && !enemyBird.isDashing) {
             enemyBird.prepTimer++;
             if (enemyBird.prepTimer >= 12) { 
                 enemyBird.isAttacking = true; enemyBird.hitThisSwing = false;
@@ -1268,7 +1270,7 @@
             if (bullet.owner !== "player" && bullet.x < bird.x + bird.width && bullet.x + 5 > bird.x && bullet.y < bird.y + bird.height && bullet.y + 5 > bird.y) {
                 takeDamage(5); 
                 
-                if (distanceSq <= STUN_DISTANCE_THRESHOLD_SQ && !bird.isStunned) {
+                if (distanceSq <= STUN_DISTANCE_THRESHOLD * STUN_DISTANCE_THRESHOLD && !bird.isStunned) {
                     bird.isStunned = true;
                     bird.stunTimer = STUN_DURATION;
                     updateStunUI();
@@ -1292,7 +1294,7 @@
             if (bullet.owner === "player") {
                  if (bullet.x < enemyBird.x + enemyBird.width && bullet.x + 5 > enemyBird.x && bullet.y < enemyBird.y + enemyBird.height && bullet.y + 5 > enemyBird.y) {
                     
-                    if (distanceSq <= STUN_DISTANCE_THRESHOLD_SQ && !enemyBird.isStunned) {
+                    if (distanceSq <= STUN_DISTANCE_THRESHOLD * STUN_DISTANCE_THRESHOLD && !enemyBird.isStunned) {
                         enemyBird.isStunned = true;
                         enemyBird.stunTimer = STUN_DURATION;
                     }
@@ -1317,12 +1319,6 @@
                 }
             }
         }
-    }
-
-    function takeDamage(amount) {
-        playerHealth -= amount;
-        updateHealthUI();
-        if (playerHealth <= 0) { playerHealth = 0; gameOver = true; }
     }
 
     function updateHealthUI() {
