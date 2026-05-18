@@ -231,7 +231,7 @@
 <body>
 
 <div id="start-screen">
-    <a id="youtube-link" href="https://youtube.com/@limebotMC" target="_blank">My YouTube Channel</a>
+    <a id="youtube-link" href="https://youtube.com/@limebotMC" target="_blank" rel="noopener noreferrer">My YouTube Channel</a>
 
     <div id="menu-content">
         <div id="main-menu">
@@ -293,6 +293,7 @@
     <button id="playAgainBtn">Play Again</button>
 </div>
 
+<script src="gameLogic.js"></script>
 <script>
     const canvas = document.getElementById("gameCanvas");
     const ctx = canvas.getContext("2d");
@@ -323,17 +324,18 @@
     const BIRD_SIZE = 30;
     const ENEMY_SPEED = 6; 
     const ENEMY_JUMP = -8.4; 
-    const DASH_COOLDOWN_TIME = 1500;
     const MAX_HEALTH = 100;
     const ENEMY_DASH_RANGE = 250; 
     const ENEMY_DASH_SPEED = 16;  
     const ENEMY_DASH_COOLDOWN = 2500; 
     const ENEMY_ATTACK_RANGE = 200;
+    const ENEMY_ATTACK_RANGE_SQ = ENEMY_ATTACK_RANGE * ENEMY_ATTACK_RANGE;
     const ENEMY_ATTACK_COOLDOWN = 12;
     const ATTACK_MAX_COOLDOWN = 25; 
     const POINTS_PER_FRAME = 5 / 60; 
     const SWORD_VISUAL_LENGTH = 108;
     const SWORD_HIT_RADIUS = 120; 
+    const SWORD_HIT_RADIUS_SQ = SWORD_HIT_RADIUS * SWORD_HIT_RADIUS;
     const MAX_HEAL_CHARGE = 100; 
     const HEAL_DURATION_FRAMES = 120; 
     const TOTAL_HEAL_AMOUNT = 20;
@@ -345,6 +347,7 @@
     
     const STUN_DURATION = 150; 
     const STUN_DISTANCE_THRESHOLD = 650; 
+    const STUN_DISTANCE_THRESHOLD_SQ = STUN_DISTANCE_THRESHOLD * STUN_DISTANCE_THRESHOLD;
     
     let bird = { 
         x: 100, y: canvas.height / 2, width: BIRD_SIZE, height: BIRD_SIZE, 
@@ -901,8 +904,8 @@
     function checkParry() {
         const dx = bird.x - enemyBird.x;
         const dy = bird.y - enemyBird.y;
-        const dist = Math.sqrt(dx * dx + dy * dy);
-        if (dist < 150) { 
+        const distSq = dx * dx + dy * dy;
+        if (distSq < 22500) {
             bird.isAttacking = false; enemyBird.isAttacking = false;
             bird.attackCooldown = 15; enemyBird.attackCooldown = 30;
             bird.vx = 0; enemyBird.vx = 0;
@@ -914,18 +917,17 @@
 
     function checkPlayerSwordHit() {
         if (bird.hitThisSwing) return; 
-        const range = SWORD_HIT_RADIUS; 
         const dir = bird.attackDirection === "right" ? 1 : -1;
         const px = bird.x + bird.width/2; const py = bird.y + bird.height/2;
         const ex = enemyBird.x + enemyBird.width/2; const ey = enemyBird.y + enemyBird.height/2;
         const dx = ex - px; const dy = ey - py;
-        const dist = Math.sqrt(dx*dx + dy*dy);
+        const distSq = dx*dx + dy*dy;
         let angleToEnemy = Math.atan2(dy, dx); 
         let degrees = angleToEnemy * (180 / Math.PI);
         if (dir === -1) { const reflectedDx = -dx; angleToEnemy = Math.atan2(dy, reflectedDx); degrees = angleToEnemy * (180 / Math.PI); }
         const inArc = degrees >= -100 && degrees <= 100;
 
-        if (dist < range && inArc) {
+        if (distSq < SWORD_HIT_RADIUS_SQ && inArc) {
             bird.hitThisSwing = true; 
             let recoilForce = 80;
             let chargeAmount = 50;
@@ -973,11 +975,11 @@
         if (enemyBird.isStunned) return;
 
         if (enemyBird.attackCooldown > 0) enemyBird.attackCooldown--;
-        const range = ENEMY_ATTACK_RANGE; 
         const dx = bird.x - enemyBird.x; const dy = bird.y - enemyBird.y;
-        const dist = Math.sqrt(dx*dx + dy*dy);
+        const distSq = dx*dx + dy*dy;
+        const rangeSq = range * range;
 
-        if (dist < range && enemyBird.attackCooldown <= 0 && !enemyBird.isAttacking && !enemyBird.isTelegraphing && !enemyBird.isDashing) {
+        if (distSq < rangeSq && enemyBird.attackCooldown <= 0 && !enemyBird.isAttacking && !enemyBird.isTelegraphing && !enemyBird.isDashing) {
             enemyBird.prepTimer++;
             if (enemyBird.prepTimer >= 12) { 
                 enemyBird.isAttacking = true; enemyBird.hitThisSwing = false;
@@ -1005,18 +1007,17 @@
         if (bird.isInvulnerable) return; 
         if (bird.isAttacking) { checkParry(); return; }
 
-        const range = SWORD_HIT_RADIUS; 
         const dir = enemyBird.attackDirection === "right" ? 1 : -1;
         const ex = enemyBird.x + enemyBird.width/2; const ey = enemyBird.y + enemyBird.height/2;
         const px = bird.x + bird.width/2; const py = bird.y + bird.height/2;
         const dx = px - ex; const dy = py - ey;
-        const dist = Math.sqrt(dx*dx + dy*dy);
+        const distSq = dx*dx + dy*dy;
         let angleToPlayer = Math.atan2(dy, dx);
         let degrees = angleToPlayer * (180 / Math.PI);
         if (dir === -1) { const reflectedDx = -dx; angleToPlayer = Math.atan2(dy, reflectedDx); degrees = angleToPlayer * (180 / Math.PI); }
         const inArc = degrees >= -100 && degrees <= 100;
 
-        if (dist < range && inArc) {
+        if (distSq < SWORD_HIT_RADIUS_SQ && inArc) {
             enemyBird.hitThisSwing = true;
             
             let damage = 30;
@@ -1047,7 +1048,6 @@
     function checkEnemySwordDeflection() {
         if (!enemyBird.isAttacking) return;
         
-        const range = SWORD_HIT_RADIUS;
         const dir = enemyBird.attackDirection === "right" ? 1 : -1;
         
         for (let i = bullets.length - 1; i >= 0; i--) {
@@ -1056,7 +1056,7 @@
 
             let dx = b.x - (enemyBird.x + enemyBird.width/2);
             let dy = b.y - (enemyBird.y + enemyBird.height/2);
-            let dist = Math.sqrt(dx*dx + dy*dy);
+            let distSq = dx*dx + dy*dy;
 
             let angleToBullet = Math.atan2(dy, dx);
             if (dir === -1) angleToBullet = Math.atan2(dy, -dx);
@@ -1064,7 +1064,7 @@
             let degrees = angleToBullet * (180 / Math.PI);
             let inArc = degrees >= -100 && degrees <= 100;
 
-            if (dist < range && inArc) {
+            if (distSq < SWORD_HIT_RADIUS_SQ && inArc) {
                 bullets.splice(i, 1);
                 addFloatingText(b.x, b.y, "ENEMY BLOCK!", "enemy-epic");
             }
@@ -1072,7 +1072,6 @@
     }
 
     function checkSwordDeflection() {
-        const range = SWORD_HIT_RADIUS;
         const dir = bird.attackDirection === "right" ? 1 : -1;
         for (let i = bullets.length - 1; i >= 0; i--) {
             let b = bullets[i];
@@ -1080,13 +1079,13 @@
 
             let dx = b.x - (bird.x + bird.width/2);
             let dy = b.y - (bird.y + bird.height/2);
-            let dist = Math.sqrt(dx*dx + dy*dy);
+            let distSq = dx*dx + dy*dy;
             let angleToBullet = Math.atan2(dy, dx);
             if (dir === -1) angleToBullet = Math.atan2(dy, -dx);
             let degrees = angleToBullet * (180 / Math.PI);
             let inArc = degrees >= -100 && degrees <= 100;
 
-            if (dist < range && inArc) {
+            if (distSq < SWORD_HIT_RADIUS_SQ && inArc) {
                 bullets.splice(i, 1);
                 addFloatingText(b.x, b.y, "BLOCK!", "block");
                 bird.healCharge = Math.min(bird.healCharge + 10, MAX_HEAL_CHARGE);
@@ -1221,48 +1220,10 @@
         }
     }
 
-    function handleDash() {
-        if (bird.isStunned) return;
-
-        let dashPct = 100; 
-        if (dashCooldown > 0) {
-            dashCooldown -= 16;
-            dashPct = ((DASH_COOLDOWN_TIME - dashCooldown) / DASH_COOLDOWN_TIME) * 100;
-            dashBar.style.width = dashPct + "%";
-        } else {
-            dashReady = true;
-            dashPct = 100;
-            if (dashBar.style.width !== "100%") dashBar.style.width = "100%";
-        }
-
-        if (dashPct >= 100) { 
-            dashBar.style.backgroundColor = "orange"; 
-            dashText.style.color = "orange";
-            dashText.innerText = "DASH READY"; 
-        } else {
-            dashBar.style.backgroundColor = "yellow"; 
-            dashText.innerText = "";
-        }
-
-        if (keys.s && dashReady && !bird.isShotgunning) {
-            dashCooldown = DASH_COOLDOWN_TIME; 
-            dashReady = false;
-            dashBar.style.width = "0%"; 
-            dashBar.style.backgroundColor = "yellow"; 
-            dashText.innerText = "";
-            bird.isDashing = true; 
-            const dashForce = 50; 
-            const dir = bird.direction === "right" ? 1 : -1;
-            bird.vx = dir * dashForce; 
-            bird.velocity = 0; 
-            setTimeout(() => { bird.isDashing = false; }, 200);
-        }
-    }
-
     function checkBulletCollisions() {
         const dx = (bird.x + bird.width/2) - (enemyBird.x + enemyBird.width/2);
         const dy = (bird.y + bird.height/2) - (enemyBird.y + enemyBird.height/2);
-        const distance = Math.sqrt(dx*dx + dy*dy);
+        const distanceSq = dx*dx + dy*dy;
 
         for (let i = bullets.length - 1; i >= 0; i--) {
             let bullet = bullets[i];
@@ -1270,7 +1231,7 @@
             if (bullet.owner !== "player" && bullet.x < bird.x + bird.width && bullet.x + 5 > bird.x && bullet.y < bird.y + bird.height && bullet.y + 5 > bird.y) {
                 takeDamage(5); 
                 
-                if (distance <= STUN_DISTANCE_THRESHOLD && !bird.isStunned) {
+                if (distanceSq <= STUN_DISTANCE_THRESHOLD * STUN_DISTANCE_THRESHOLD && !bird.isStunned) {
                     bird.isStunned = true;
                     bird.stunTimer = STUN_DURATION;
                     updateStunUI();
@@ -1294,7 +1255,7 @@
             if (bullet.owner === "player") {
                  if (bullet.x < enemyBird.x + enemyBird.width && bullet.x + 5 > enemyBird.x && bullet.y < enemyBird.y + enemyBird.height && bullet.y + 5 > enemyBird.y) {
                     
-                    if (distance <= STUN_DISTANCE_THRESHOLD && !enemyBird.isStunned) {
+                    if (distanceSq <= STUN_DISTANCE_THRESHOLD * STUN_DISTANCE_THRESHOLD && !enemyBird.isStunned) {
                         enemyBird.isStunned = true;
                         enemyBird.stunTimer = STUN_DURATION;
                     }
@@ -1319,12 +1280,6 @@
                 }
             }
         }
-    }
-
-    function takeDamage(amount) {
-        playerHealth -= amount;
-        updateHealthUI();
-        if (playerHealth <= 0) { playerHealth = 0; gameOver = true; }
     }
 
     function updateHealthUI() {
